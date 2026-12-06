@@ -54,7 +54,7 @@ const ICONS: Record<ConnectionState, string> = {
   error: '$(error)'
 }
 
-export function statusView(diagnostics: Diagnostics, allOff: boolean): StatusView {
+export function statusView(diagnostics: Diagnostics): StatusView {
   const { connectionState, lastError } = diagnostics
   const label = `${connectionState.charAt(0).toUpperCase()}${connectionState.slice(1)}`
   const severity =
@@ -68,9 +68,6 @@ export function statusView(diagnostics: Diagnostics, allOff: boolean): StatusVie
   const lines = [`Dev Events MQTT connection: ${connectionState}`]
   if (lastError !== null) {
     lines.push(`Latest error: ${lastError}`)
-  }
-  if (allOff) {
-    lines.push('All events are OFF.')
   }
   return { text: `${ICONS[connectionState]} MQTT: ${label}`, tooltip: lines.join('\n'), severity }
 }

@@ -157,7 +157,7 @@ export class PublisherRuntime implements vscode.Disposable {
       this.#status.tooltip = state.code
       this.#status.backgroundColor = new vscode.ThemeColor('statusBarItem.errorBackground')
     } else {
-      const view = statusView(state.diagnostics, false)
+      const view = statusView(state.diagnostics)
       this.#status.text = view.text
       this.#status.tooltip = view.tooltip
       this.#status.backgroundColor =

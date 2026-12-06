@@ -22,7 +22,7 @@ describe('connectionFailure', () => {
 
 describe('statusView', () => {
   test('connected is ok', () => {
-    expect(statusView({ connectionState: 'connected', lastError: null }, false)).toEqual({
+    expect(statusView({ connectionState: 'connected', lastError: null })).toEqual({
       text: '$(radio-tower) MQTT: Connected',
       tooltip: 'Dev Events MQTT connection: connected',
       severity: 'ok'
@@ -30,24 +30,16 @@ describe('statusView', () => {
   })
 
   test('error shows the latest diagnostic code', () => {
-    const view = statusView({ connectionState: 'error', lastError: 'broker_auth_failed' }, false)
+    const view = statusView({ connectionState: 'error', lastError: 'broker_auth_failed' })
     expect(view.severity).toBe('error')
     expect(view.text).toBe('$(error) MQTT: Error')
     expect(view.tooltip).toBe('Dev Events MQTT connection: error\nLatest error: broker_auth_failed')
   })
 
   test('disconnected is a warning and connecting is neutral', () => {
-    expect(statusView({ connectionState: 'disconnected', lastError: null }, false).severity).toBe(
+    expect(statusView({ connectionState: 'disconnected', lastError: null }).severity).toBe(
       'warning'
     )
-    expect(statusView({ connectionState: 'connecting', lastError: null }, false).severity).toBe(
-      'neutral'
-    )
-  })
-
-  test('mentions when every event is OFF', () => {
-    expect(statusView({ connectionState: 'connected', lastError: null }, true).tooltip).toContain(
-      'All events are OFF.'
-    )
+    expect(statusView({ connectionState: 'connecting', lastError: null }).severity).toBe('neutral')
   })
 })
