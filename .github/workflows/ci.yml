@@ -97,7 +97,7 @@ jobs:
       - name: Package
         run: npm run package
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dev-events-vscode-publisher-vsix
           path: dev-events-vscode-publisher.vsix
