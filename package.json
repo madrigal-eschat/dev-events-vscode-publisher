@@ -1,0 +1,397 @@
+{
+  "name": "dev-events-vscode-publisher",
+  "displayName": "dev-events Publisher",
+  "description": "Publishes editor activity as dev-events CloudEvents over MQTT.",
+  "version": "0.0.0",
+  "publisher": "madrigal-eschat",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/madrigal-eschat/dev-events-vscode-publisher.git"
+  },
+  "engines": {
+    "vscode": "^1.90.0",
+    "node": ">=26"
+  },
+  "categories": [
+    "Other"
+  ],
+  "keywords": [
+    "mqtt",
+    "cloudevents",
+    "dev-events",
+    "telemetry",
+    "home automation"
+  ],
+  "main": "./dist/extension.js",
+  "browser": "./dist/web/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true,
+      "description": "The publisher runs no workspace code, and its settings are user-scoped, so workspace settings cannot change where or what it publishes."
+    },
+    "virtualWorkspaces": {
+      "supported": "limited",
+      "description": "File events report virtual workspace paths; VCS events need the built-in git extension."
+    }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "devEvents.setPassword",
+        "title": "Set MQTT Password",
+        "category": "Dev Events"
+      },
+      {
+        "command": "devEvents.clearPassword",
+        "title": "Clear MQTT Password",
+        "category": "Dev Events"
+      },
+      {
+        "command": "devEvents.showLog",
+        "title": "Show Log",
+        "category": "Dev Events"
+      },
+      {
+        "command": "devEvents.openSettings",
+        "title": "Open Settings",
+        "category": "Dev Events"
+      }
+    ],
+    "configuration": [
+      {
+        "title": "Dev Events: Broker",
+        "order": 0,
+        "properties": {
+          "devEvents.brokerUrl": {
+            "type": "string",
+            "default": "tcp://localhost:1883",
+            "scope": "application",
+            "order": 0,
+            "markdownDescription": "MQTT broker URL: `tcp`, `mqtt`, `ssl`, `mqtts`, `ws` or `wss`. Do not put a username or password in the URL. The web extension host supports only `ws` and `wss`."
+          },
+          "devEvents.username": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 1,
+            "markdownDescription": "MQTT username. Set the password with the **Dev Events: Set MQTT Password** command; it is kept in the editor's secret storage."
+          },
+          "devEvents.clientId": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 2,
+            "markdownDescription": "MQTT client ID. Leave empty to use an ID generated once per machine."
+          },
+          "devEvents.topicPrefix": {
+            "type": "string",
+            "default": "dev-events",
+            "scope": "application",
+            "order": 3,
+            "markdownDescription": "Prefix of the MQTT topic events are published to."
+          },
+          "devEvents.includeHost": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 4,
+            "markdownDescription": "Publish to `{topicPrefix}/{host}` instead of `{topicPrefix}`."
+          },
+          "devEvents.hostLabel": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 5,
+            "markdownDescription": "Host label used in the event source and topic. Leave empty to use the first label of the machine's hostname (`web` in the browser)."
+          },
+          "devEvents.homeSubnet": {
+            "type": "string",
+            "default": "",
+            "scope": "application",
+            "order": 6,
+            "markdownDescription": "IPv4 CIDR such as `192.168.1.0/24`. When set, events are published only while a local IPv4 address is in this subnet. Leave empty to always publish. In the browser a set subnet blocks publishing, because local addresses are unknown."
+          },
+          "devEvents.includeProject": {
+            "type": "boolean",
+            "default": true,
+            "scope": "application",
+            "order": 7,
+            "markdownDescription": "Include the workspace folder (home-relative, such as `~/projects/app`) as the event `subject`."
+          }
+        }
+      },
+      {
+        "title": "Dev Events: Events",
+        "order": 1,
+        "properties": {
+          "devEvents.events.taskStarted": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without the task name.",
+              "Publish with the task name."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.task.started`: a shell or process task starts."
+          },
+          "devEvents.events.taskSucceeded": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish the duration only.",
+              "Publish the duration and task name."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.task.succeeded`: a task's process exits with code 0."
+          },
+          "devEvents.events.taskFailed": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish the duration only.",
+              "Publish the duration, task name and exit code."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.task.failed`: a task's process exits with a non-zero code or is terminated."
+          },
+          "devEvents.events.testStarted": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish (no optional fields).",
+              "Publish (no optional fields)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.test.started`: a task in the Test group starts. Test Explorer runs are not observable by extensions."
+          },
+          "devEvents.events.testSucceeded": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish normalised counts.",
+              "Publish normalised counts (real counts are not available)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.test.succeeded`: a Test-group task exits with code 0."
+          },
+          "devEvents.events.testFailed": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish normalised counts.",
+              "Publish normalised counts (real counts are not available)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.test.failed`: a Test-group task exits with a non-zero code or is terminated."
+          },
+          "devEvents.events.fileSaved": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without the file path.",
+              "Publish with the workspace-relative file path."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.file.saved`: a document or notebook is saved."
+          },
+          "devEvents.events.fileOpened": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without the file path.",
+              "Publish with the workspace-relative file path."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.file.opened`: the first editor tab for a file opens."
+          },
+          "devEvents.events.fileClosed": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without the file path.",
+              "Publish with the workspace-relative file path."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.file.closed`: the last editor tab for a file closes."
+          },
+          "devEvents.events.breakpointHit": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without location.",
+              "Publish with the file path and line."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.breakpoint.hit`: a debugger stops at a breakpoint."
+          },
+          "devEvents.events.vcsCommitted": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish (no optional fields).",
+              "Publish (no optional fields)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.vcs.committed`: the built-in git extension reports a commit."
+          },
+          "devEvents.events.vcsBranchChanged": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish without the branch name.",
+              "Publish with the branch name."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.vcs.branch.changed`: a repository's checked-out branch changes."
+          },
+          "devEvents.events.editorFocusGained": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish (no optional fields).",
+              "Publish (no optional fields)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.editor.focus.gained`: the editor window gains focus."
+          },
+          "devEvents.events.editorFocusLost": {
+            "type": "string",
+            "enum": [
+              "OFF",
+              "REDACTED",
+              "FULL"
+            ],
+            "enumDescriptions": [
+              "Do not publish.",
+              "Publish (no optional fields).",
+              "Publish (no optional fields)."
+            ],
+            "default": "OFF",
+            "scope": "application",
+            "markdownDescription": "`devevents.editor.focus.lost`: the editor window loses focus."
+          }
+        }
+      }
+    ]
+  },
+  "scripts": {
+    "lint": "biome check .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "test:vscode": "node scripts/build.mjs --tests && vscode-test",
+    "package": "vsce package --no-dependencies --out dev-events-vscode-publisher.vsix",
+    "vscode:prepublish": "node scripts/build.mjs --production"
+  },
+  "dependencies": {
+    "mqtt": "5.17.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.8",
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
+    "@semantic-release/changelog": "7.0.0",
+    "@semantic-release/commit-analyzer": "13.0.1",
+    "@semantic-release/exec": "7.1.0",
+    "@semantic-release/git": "11.0.1",
+    "@semantic-release/github": "12.0.11",
+    "@semantic-release/release-notes-generator": "14.1.1",
+    "@types/mocha": "10.0.10",
+    "@types/node": "26.6.6",
+    "@types/vscode": "1.90.0",
+    "@vitest/coverage-v8": "5.1.1",
+    "@vscode/test-cli": "0.0.15",
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "ajv": "8.20.0",
+    "esbuild": "0.28.2",
+    "mocha": "12.0.3",
+    "ovsx": "1.4.0",
+    "semantic-release": "26.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.1.1"
+  }
+}
