@@ -8,14 +8,14 @@ export type TaskInfo = {
   // Only shell and process tasks have an exit code; CustomExecution tasks
   // cannot be told apart as success or failure, so they are not mapped.
   hasProcess: boolean
-  // Workspace folder path the task belongs to, for the event subject.
-  folderPath: string | undefined
+  // Event subject: the workspace folder the task belongs to.
+  subject: string | undefined
 }
 
 export type MappedEvent = {
   type: EventType
   build: (mode: PublishMode) => EventData
-  folderPath: string | undefined
+  subject: string | undefined
 }
 
 type Running = { info: TaskInfo; startedAt: number; exitCode?: number | undefined; exited: boolean }
@@ -36,12 +36,12 @@ export class TaskTracker<K> {
     }
     this.#running.set(key, { info, startedAt: this.#now(), exited: false })
     if (info.isTest) {
-      return { type: 'devevents.test.started', build: emptyData, folderPath: info.folderPath }
+      return { type: 'devevents.test.started', build: emptyData, subject: info.subject }
     }
     return {
       type: 'devevents.task.started',
       build: (mode) => taskStartedData(mode, info.name),
-      folderPath: info.folderPath
+      subject: info.subject
     }
   }
 
@@ -67,13 +67,13 @@ export class TaskTracker<K> {
       return {
         type: succeeded ? 'devevents.test.succeeded' : 'devevents.test.failed',
         build: () => testEndedData(durationMs, succeeded),
-        folderPath: info.folderPath
+        subject: info.subject
       }
     }
     return {
       type: succeeded ? 'devevents.task.succeeded' : 'devevents.task.failed',
       build: (mode) => taskEndedData(mode, durationMs, info.name, exitCode),
-      folderPath: info.folderPath
+      subject: info.subject
     }
   }
 

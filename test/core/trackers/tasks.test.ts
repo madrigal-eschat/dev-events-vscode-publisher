@@ -4,8 +4,8 @@ import { type TaskInfo, TaskTracker } from '../../../src/core/trackers/tasks'
 let clock: number
 let tracker: TaskTracker<object>
 
-const build: TaskInfo = { name: 'build', isTest: false, hasProcess: true, folderPath: '/w/app' }
-const tests: TaskInfo = { name: 'test', isTest: true, hasProcess: true, folderPath: '/w/app' }
+const build: TaskInfo = { name: 'build', isTest: false, hasProcess: true, subject: '/w/app' }
+const tests: TaskInfo = { name: 'test', isTest: true, hasProcess: true, subject: '/w/app' }
 
 beforeEach(() => {
   clock = 1000
@@ -16,7 +16,7 @@ describe('TaskTracker for ordinary tasks', () => {
   test('maps start to task.started with the name in FULL only', () => {
     const event = tracker.started({}, build)
     expect(event?.type).toBe('devevents.task.started')
-    expect(event?.folderPath).toBe('/w/app')
+    expect(event?.subject).toBe('/w/app')
     expect(event?.build('FULL')).toEqual({ name: 'build' })
     expect(event?.build('REDACTED')).toEqual({})
   })
