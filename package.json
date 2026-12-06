@@ -2,7 +2,7 @@
   "name": "dev-events-vscode-publisher",
   "displayName": "dev-events Publisher",
   "description": "Publishes editor activity as dev-events CloudEvents over MQTT.",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "publisher": "madrigal-eschat",
   "license": "Apache-2.0",
   "private": true,
