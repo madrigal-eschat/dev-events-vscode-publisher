@@ -1,0 +1,156 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  node:
+    name: Node CI
+    permissions:
+      contents: read
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_node-ci.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+    with:
+      diff-coverage: true
+      base-ref: ${{ github.base_ref || 'main' }}
+
+  gitleaks:
+    permissions:
+      contents: read
+      pull-requests: read
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_gitleaks.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+
+  commitlint:
+    permissions:
+      contents: read
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_commitlint.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+    with:
+      from-sha: ${{ github.event.pull_request.base.sha || github.event.before }}
+      to-sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  markdown-lint:
+    permissions:
+      contents: read
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_markdown-lint.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+    with:
+      files: README.md CLAUDE.md
+
+  prose-lint:
+    permissions:
+      contents: read
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_prose-lint.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+    with:
+      files: README.md
+
+  extension-host:
+    name: Extension host (VS Code ${{ matrix.vscode-version }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        # The current release and the minimum engine in package.json.
+        vscode-version: [stable, 1.90.0]
+    env:
+      MQTT_TEST_PORT: "18884"
+      MQTT_INTEGRATION_URL: tcp://127.0.0.1:18884
+      VSCODE_TEST_VERSION: ${{ matrix.vscode-version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Start throwaway Mosquitto
+        run: docker compose up --detach --wait
+
+      - name: Extension-host tests
+        run: xvfb-run -a npm run test:vscode
+
+      - name: Stop Mosquitto
+        if: always()
+        run: docker compose down --volumes --remove-orphans
+
+  package:
+    name: Package VSIX
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package
+        run: npm run package
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dev-events-vscode-publisher-vsix
+          path: dev-events-vscode-publisher.vsix
+          if-no-files-found: error
+
+  semantic-release:
+    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+    needs: [node, extension-host, package]
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    uses: madrigal-eschat/ci-workflows/.github/workflows/_semrel.yml@901ba5472928a008524b102bfbdd2fb98637aef2 # v1.2.0
+
+  release-assets:
+    name: Release VSIX
+    if: ${{ needs.semantic-release.outputs.released == 'true' }}
+    needs: semantic-release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.semantic-release.outputs.tag }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Package
+        run: npm run package
+
+      - name: Attach VSIX to the GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.semantic-release.outputs.tag }}
+        run: gh release upload "$TAG" dev-events-vscode-publisher.vsix --clobber
+
+      # Marketplace and Open VSX publishing stay off until the owner sets the
+      # repository variable PUBLISH_EXTENSIONS to true and adds the tokens.
+      - name: Publish to the Visual Studio Marketplace
+        if: ${{ vars.PUBLISH_EXTENSIONS == 'true' }}
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: npx vsce publish --packagePath dev-events-vscode-publisher.vsix
+
+      - name: Publish to Open VSX
+        if: ${{ vars.PUBLISH_EXTENSIONS == 'true' }}
+        env:
+          OVSX_PAT: ${{ secrets.OVSX_PAT }}
+        run: npx ovsx publish dev-events-vscode-publisher.vsix
