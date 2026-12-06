@@ -1,10 +1,14 @@
 // Bundles the extension for the Node.js and web extension hosts, and with
 // --tests the extension-host test suite.
-import { readdirSync } from 'node:fs'
+import { readdirSync, rmSync } from 'node:fs'
 import { build } from 'esbuild'
 
 const production = process.argv.includes('--production')
 const withTests = process.argv.includes('--tests')
+
+// Start clean so a production build never ships a stale development source map.
+rmSync('dist', { recursive: true, force: true })
+rmSync('out', { recursive: true, force: true })
 
 const common = {
   bundle: true,
