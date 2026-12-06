@@ -189,11 +189,17 @@ describe('dev-events publisher against a Mosquitto broker', () => {
     assert.match(String(opened.event.subject), /workspace$/)
 
     const edit = new vscode.WorkspaceEdit()
-    edit.insert(uri, new vscode.Position(0, 0), '')
+    edit.insert(uri, new vscode.Position(0, 0), 'x')
     await vscode.workspace.applyEdit(edit)
-    await document.save()
+    assert.ok(await document.save(), 'the edited fixture saves')
     const saved = await received('devevents.file.saved')
     assert.deepEqual(saved.event.data, { file_path: 'src/sample.txt' })
+
+    // Restore the fixture file.
+    const undo = new vscode.WorkspaceEdit()
+    undo.delete(uri, new vscode.Range(0, 0, 0, 1))
+    await vscode.workspace.applyEdit(undo)
+    await document.save()
 
     await vscode.commands.executeCommand('workbench.action.closeActiveEditor')
     const closed = await received('devevents.file.closed')
