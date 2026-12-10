@@ -152,12 +152,11 @@ neither `vscode` nor Node built-ins; host differences sit behind a small
 
 ## Engines and forks
 
-`engines.vscode` is `^1.90.0` (`debug.onDidChangeActiveStackItem` era; tabs,
-SecretStorage and LogOutputChannel are older). Current Cursor, Windsurf,
-VSCodium and Kiro builds report a 1.9x or later engine. **[call]** The git
-`onDidCommit` event arrived in the git extension's API in early 2024; when a
-fork's git extension lacks it, `vcs.committed` is not emitted rather than
-guessed from HEAD changes.
+`engines.vscode` is `^1.146.0` to match the supported `@types/vscode` version.
+Fork compatibility depends on the engine version the fork reports. **[call]**
+The git `onDidCommit` event arrived in the git extension's API in early 2024;
+when a fork's git extension lacks it, `vcs.committed` is not emitted rather
+than guessed from HEAD changes.
 
 ## Architecture
 
