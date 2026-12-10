@@ -11,7 +11,7 @@
     "url": "https://github.com/madrigal-eschat/dev-events-vscode-publisher.git"
   },
   "engines": {
-    "vscode": "^1.90.0",
+    "vscode": "^1.146.0",
     "node": ">=26"
   },
   "categories": [
@@ -381,7 +381,7 @@
     "@semantic-release/release-notes-generator": "14.1.1",
     "@types/mocha": "10.0.10",
     "@types/node": "26.6.11",
-    "@types/vscode": "1.90.0",
+    "@types/vscode": "1.146.0",
     "@vitest/coverage-v8": "5.1.2",
     "@vscode/test-cli": "0.0.15",
     "@vscode/test-electron": "3.1.0",

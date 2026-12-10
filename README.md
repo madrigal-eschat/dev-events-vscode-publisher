@@ -145,7 +145,7 @@ Compose, or set `MQTT_INTEGRATION_URL` to a throwaway loopback broker.
 `npm run test:vscode` runs the extension-host suite in a downloaded VS Code.
 `./scripts/integration-test.sh --vscode` runs it against the throwaway
 broker, which adds the file, task and test event checks. Set
-`VSCODE_TEST_VERSION=1.90.0` to test the minimum engine. On Linux without a
+`VSCODE_TEST_VERSION=1.146.0` to test the minimum engine. On Linux without a
 display, run it under `xvfb-run -a`.
 
 `npm run package` builds `dev-events-vscode-publisher.vsix`.
