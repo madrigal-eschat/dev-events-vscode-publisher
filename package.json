@@ -367,7 +367,7 @@
     "vscode:prepublish": "node scripts/build.mjs --production"
   },
   "dependencies": {
-    "mqtt": "5.17.0"
+    "mqtt": "5.18.0"
   },
   "devDependencies": {
     "@biomejs/biome": "2.6.10",
